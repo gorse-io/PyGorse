@@ -9,6 +9,12 @@ on:
       - main
 
 jobs:
+  lint:
+    runs-on: ubuntu-latest
+    steps:
+    - uses: actions/checkout@v6
+    - uses: astral-sh/ruff-action@v4.1.0
+
   test:
     runs-on: ubuntu-latest
     name: test (Python ${{ matrix.python-version }})

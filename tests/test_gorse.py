@@ -11,10 +11,10 @@
 # WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
 # See the License for the specific language governing permissions and
 # limitations under the License.
-from datetime import datetime, UTC
 import unittest
+from datetime import UTC, datetime
 
-from gorse import Gorse, GorseException, AsyncGorse
+from gorse import AsyncGorse, Gorse, GorseException
 
 GORSE_ENDPOINT = 'http://127.0.0.1:8088'
 GORSE_API_KEY = 'zhenghaoz'
