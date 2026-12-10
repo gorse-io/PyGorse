@@ -13,6 +13,7 @@
 # limitations under the License.
 import unittest
 from datetime import UTC, datetime
+from operator import itemgetter
 
 from gorse import AsyncGorse, Gorse, GorseException
 
@@ -177,12 +178,14 @@ class TestGorseClient(unittest.TestCase):
 
         expected = [{'Labels': None, **fb} for fb in [*feedbacks, single]]
         user_feedback = client.list_feedbacks('watch', '2000')
-        self.assertCountEqual(expected, [{k: fb[k] for k in single} for fb in user_feedback])
+        actual = [{k: fb[k] for k in single} for fb in user_feedback]
+        self.assertEqual(sorted(expected, key=itemgetter('ItemId')), sorted(actual, key=itemgetter('ItemId')))
 
         r = client.delete_feedback('2000', '1')
         self.assertEqual(r['RowAffected'], 1)
         user_feedback = client.list_feedbacks('watch', '2000')
-        self.assertCountEqual(expected[1:], [{k: fb[k] for k in single} for fb in user_feedback])
+        actual = [{k: fb[k] for k in single} for fb in user_feedback]
+        self.assertEqual(sorted(expected[1:], key=itemgetter('ItemId')), sorted(actual, key=itemgetter('ItemId')))
 
     def test_item_to_item(self):
         client = Gorse(GORSE_ENDPOINT, GORSE_API_KEY)
@@ -357,12 +360,14 @@ class TestAsyncGorseClient(unittest.IsolatedAsyncioTestCase):
 
         expected = [{'Labels': None, **fb} for fb in [*feedbacks, single]]
         user_feedback = await client.list_feedbacks('watch', '2000')
-        self.assertCountEqual(expected, [{k: fb[k] for k in single} for fb in user_feedback])
+        actual = [{k: fb[k] for k in single} for fb in user_feedback]
+        self.assertEqual(sorted(expected, key=itemgetter('ItemId')), sorted(actual, key=itemgetter('ItemId')))
 
         r = await client.delete_feedback('2000', '1')
         self.assertEqual(r['RowAffected'], 1)
         user_feedback = await client.list_feedbacks('watch', '2000')
-        self.assertCountEqual(expected[1:], [{k: fb[k] for k in single} for fb in user_feedback])
+        actual = [{k: fb[k] for k in single} for fb in user_feedback]
+        self.assertEqual(sorted(expected[1:], key=itemgetter('ItemId')), sorted(actual, key=itemgetter('ItemId')))
 
     async def test_item_to_item(self):
         client = AsyncGorse(GORSE_ENDPOINT, GORSE_API_KEY)
