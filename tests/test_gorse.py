@@ -166,23 +166,23 @@ class TestGorseClient(unittest.TestCase):
                 'Comment': ''
             }
         ]
-        for fb in feedbacks:
+        single = {**feedbacks[0], 'ItemId': '2', 'Value': 0, 'Labels': {'device': 'web'}}
+        for fb in [*feedbacks, single]:
             client.delete_feedback(fb['UserId'], fb['ItemId'])
-        r = client.insert_feedbacks(feedbacks[1:])
-        self.assertEqual(r['RowAffected'], 2)
-        r = client.insert_feedback('watch', '2000', '1', feedbacks[0]['Timestamp'], labels={'device': 'web'})
+        r = client.insert_feedbacks(feedbacks)
+        self.assertEqual(r['RowAffected'], 3)
+        r = client.insert_feedback(
+            single['FeedbackType'], single['UserId'], single['ItemId'], single['Timestamp'], labels=single['Labels'])
         self.assertEqual(r['RowAffected'], 1)
 
+        expected = [{'Labels': None, **fb} for fb in [*feedbacks, single]]
         user_feedback = client.list_feedbacks('watch', '2000')
-        self.assertEqual(len(feedbacks), len(user_feedback))
-        labels = {fb['ItemId']: fb.get('Labels') for fb in user_feedback}
-        self.assertEqual({'device': 'web'}, labels['1'])
-        self.assertEqual({'device': 'smartphone'}, labels['1060'])
+        self.assertCountEqual(expected, [{k: fb[k] for k in single} for fb in user_feedback])
 
         r = client.delete_feedback('2000', '1')
         self.assertEqual(r['RowAffected'], 1)
         user_feedback = client.list_feedbacks('watch', '2000')
-        self.assertEqual(2, len(user_feedback))
+        self.assertCountEqual(expected[1:], [{k: fb[k] for k in single} for fb in user_feedback])
 
     def test_item_to_item(self):
         client = Gorse(GORSE_ENDPOINT, GORSE_API_KEY)
@@ -346,21 +346,23 @@ class TestAsyncGorseClient(unittest.IsolatedAsyncioTestCase):
                 'Comment': ''
             }
         ]
-        for fb in feedbacks:
+        single = {**feedbacks[0], 'ItemId': '2', 'Value': 0, 'Labels': {'device': 'web'}}
+        for fb in [*feedbacks, single]:
             await client.delete_feedback(fb['UserId'], fb['ItemId'])
-        r = await client.insert_feedbacks(feedbacks[1:])
-        self.assertEqual(r['RowAffected'], 2)
-        r = await client.insert_feedback('watch', '2000', '1', feedbacks[0]['Timestamp'], labels={'device': 'web'})
+        r = await client.insert_feedbacks(feedbacks)
+        self.assertEqual(r['RowAffected'], 3)
+        r = await client.insert_feedback(
+            single['FeedbackType'], single['UserId'], single['ItemId'], single['Timestamp'], labels=single['Labels'])
         self.assertEqual(r['RowAffected'], 1)
+
+        expected = [{'Labels': None, **fb} for fb in [*feedbacks, single]]
         user_feedback = await client.list_feedbacks('watch', '2000')
-        self.assertEqual(len(feedbacks), len(user_feedback))
-        labels = {fb['ItemId']: fb.get('Labels') for fb in user_feedback}
-        self.assertEqual({'device': 'web'}, labels['1'])
-        self.assertEqual({'device': 'smartphone'}, labels['1060'])
+        self.assertCountEqual(expected, [{k: fb[k] for k in single} for fb in user_feedback])
+
         r = await client.delete_feedback('2000', '1')
         self.assertEqual(r['RowAffected'], 1)
         user_feedback = await client.list_feedbacks('watch', '2000')
-        self.assertEqual(2, len(user_feedback))
+        self.assertCountEqual(expected[1:], [{k: fb[k] for k in single} for fb in user_feedback])
 
     async def test_item_to_item(self):
         client = AsyncGorse(GORSE_ENDPOINT, GORSE_API_KEY)
