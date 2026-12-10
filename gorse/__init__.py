@@ -56,24 +56,21 @@ class Gorse:
         self.timeout = timeout
 
     def insert_feedback(
-            self, feedback_type: str, user_id: str, item_id: str, timestamp: str, value: float = 0
+            self, feedback_type: str, user_id: str, item_id: str, timestamp: str, value: float = 0, labels: Any = None
     ) -> dict:
         """
         Insert a feedback.
         """
-        return self.__request(
-            "POST",
-            f"{self.entry_point}/api/feedback",
-            json=[
-                {
-                    "FeedbackType": feedback_type,
-                    "UserId": user_id,
-                    "ItemId": item_id,
-                    "Timestamp": timestamp,
-                    "Value": value,
-                }
-            ],
-        )
+        feedback = {
+            "FeedbackType": feedback_type,
+            "UserId": user_id,
+            "ItemId": item_id,
+            "Timestamp": timestamp,
+            "Value": value,
+        }
+        if labels is not None:
+            feedback["Labels"] = labels
+        return self.insert_feedbacks([feedback])
 
     def list_feedbacks(self, feedback_type: str, user_id: str):
         """
@@ -249,23 +246,20 @@ class AsyncGorse:
         self.timeout = timeout
 
     async def insert_feedback(
-            self, feedback_type: str, user_id: str, item_id: str, timestamp: str
+            self, feedback_type: str, user_id: str, item_id: str, timestamp: str, labels: Any = None
     ) -> dict:
         """
         Insert a feedback.
         """
-        return await self.__request(
-            "POST",
-            f"{self.entry_point}/api/feedback",
-            json=[
-                {
-                    "FeedbackType": feedback_type,
-                    "UserId": user_id,
-                    "ItemId": item_id,
-                    "Timestamp": timestamp,
-                }
-            ],
-        )
+        feedback = {
+            "FeedbackType": feedback_type,
+            "UserId": user_id,
+            "ItemId": item_id,
+            "Timestamp": timestamp,
+        }
+        if labels is not None:
+            feedback["Labels"] = labels
+        return await self.insert_feedbacks([feedback])
     
     async def delete_feedback(self, user_id: str, item_id: str) -> dict:
         """

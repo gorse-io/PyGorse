@@ -153,6 +153,7 @@ class TestGorseClient(unittest.TestCase):
                 'UserId': '2000',
                 'ItemId': '1060',
                 'Value': 2.0,
+                'Labels': {'device': 'smartphone'},
                 'Timestamp': datetime.now(UTC).strftime('%Y-%m-%dT%H:%M:%SZ'),
                 'Comment': ''
             },
@@ -167,11 +168,16 @@ class TestGorseClient(unittest.TestCase):
         ]
         for fb in feedbacks:
             client.delete_feedback(fb['UserId'], fb['ItemId'])
-        r = client.insert_feedbacks(feedbacks)
-        self.assertEqual(r['RowAffected'], 3)
+        r = client.insert_feedbacks(feedbacks[1:])
+        self.assertEqual(r['RowAffected'], 2)
+        r = client.insert_feedback('watch', '2000', '1', feedbacks[0]['Timestamp'], labels={'device': 'web'})
+        self.assertEqual(r['RowAffected'], 1)
 
         user_feedback = client.list_feedbacks('watch', '2000')
         self.assertEqual(len(feedbacks), len(user_feedback))
+        labels = {fb['ItemId']: fb.get('Labels') for fb in user_feedback}
+        self.assertEqual({'device': 'web'}, labels['1'])
+        self.assertEqual({'device': 'smartphone'}, labels['1060'])
 
         r = client.delete_feedback('2000', '1')
         self.assertEqual(r['RowAffected'], 1)
@@ -327,6 +333,7 @@ class TestAsyncGorseClient(unittest.IsolatedAsyncioTestCase):
                 'UserId': '2000',
                 'ItemId': '1060',
                 'Value': 2.0,
+                'Labels': {'device': 'smartphone'},
                 'Timestamp': datetime.now(UTC).strftime('%Y-%m-%dT%H:%M:%SZ'),
                 'Comment': ''
             },
@@ -341,10 +348,15 @@ class TestAsyncGorseClient(unittest.IsolatedAsyncioTestCase):
         ]
         for fb in feedbacks:
             await client.delete_feedback(fb['UserId'], fb['ItemId'])
-        r = await client.insert_feedbacks(feedbacks)
-        self.assertEqual(r['RowAffected'], 3)
+        r = await client.insert_feedbacks(feedbacks[1:])
+        self.assertEqual(r['RowAffected'], 2)
+        r = await client.insert_feedback('watch', '2000', '1', feedbacks[0]['Timestamp'], labels={'device': 'web'})
+        self.assertEqual(r['RowAffected'], 1)
         user_feedback = await client.list_feedbacks('watch', '2000')
         self.assertEqual(len(feedbacks), len(user_feedback))
+        labels = {fb['ItemId']: fb.get('Labels') for fb in user_feedback}
+        self.assertEqual({'device': 'web'}, labels['1'])
+        self.assertEqual({'device': 'smartphone'}, labels['1060'])
         r = await client.delete_feedback('2000', '1')
         self.assertEqual(r['RowAffected'], 1)
         user_feedback = await client.list_feedbacks('watch', '2000')
