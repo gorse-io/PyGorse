@@ -167,24 +167,28 @@ class TestGorseClient(unittest.TestCase):
                 'Comment': ''
             }
         ]
-        single = {**feedbacks[0], 'ItemId': '2', 'Value': 0, 'Labels': {'device': 'web'}}
-        for fb in [*feedbacks, single]:
+        for fb in feedbacks:
             client.delete_feedback(fb['UserId'], fb['ItemId'])
+        client.delete_feedback('2000', '2')
         r = client.insert_feedbacks(feedbacks)
         self.assertEqual(r['RowAffected'], 3)
         r = client.insert_feedback(
-            single['FeedbackType'], single['UserId'], single['ItemId'], single['Timestamp'], labels=single['Labels'])
+            'watch', '2000', '2', '2022-02-24T00:00:00Z', labels={'device': 'web'})
         self.assertEqual(r['RowAffected'], 1)
 
-        expected = [{'Labels': None, **fb} for fb in [*feedbacks, single]]
+        expected = [{'Labels': None, **fb} for fb in feedbacks]
+        expected.append({
+            'FeedbackType': 'watch', 'UserId': '2000', 'ItemId': '2', 'Value': 0,
+            'Timestamp': '2022-02-24T00:00:00Z', 'Labels': {'device': 'web'}, 'Comment': '',
+        })
         user_feedback = client.list_feedbacks('watch', '2000')
-        actual = [{k: fb[k] for k in single} for fb in user_feedback]
+        actual = [{k: fb[k] for k in expected[0]} for fb in user_feedback]
         self.assertEqual(sorted(expected, key=itemgetter('ItemId')), sorted(actual, key=itemgetter('ItemId')))
 
         r = client.delete_feedback('2000', '1')
         self.assertEqual(r['RowAffected'], 1)
         user_feedback = client.list_feedbacks('watch', '2000')
-        actual = [{k: fb[k] for k in single} for fb in user_feedback]
+        actual = [{k: fb[k] for k in expected[0]} for fb in user_feedback]
         self.assertEqual(sorted(expected[1:], key=itemgetter('ItemId')), sorted(actual, key=itemgetter('ItemId')))
 
     def test_item_to_item(self):
@@ -349,24 +353,28 @@ class TestAsyncGorseClient(unittest.IsolatedAsyncioTestCase):
                 'Comment': ''
             }
         ]
-        single = {**feedbacks[0], 'ItemId': '2', 'Value': 0, 'Labels': {'device': 'web'}}
-        for fb in [*feedbacks, single]:
+        for fb in feedbacks:
             await client.delete_feedback(fb['UserId'], fb['ItemId'])
+        await client.delete_feedback('2000', '2')
         r = await client.insert_feedbacks(feedbacks)
         self.assertEqual(r['RowAffected'], 3)
         r = await client.insert_feedback(
-            single['FeedbackType'], single['UserId'], single['ItemId'], single['Timestamp'], labels=single['Labels'])
+            'watch', '2000', '2', '2022-02-24T00:00:00Z', labels={'device': 'web'})
         self.assertEqual(r['RowAffected'], 1)
 
-        expected = [{'Labels': None, **fb} for fb in [*feedbacks, single]]
+        expected = [{'Labels': None, **fb} for fb in feedbacks]
+        expected.append({
+            'FeedbackType': 'watch', 'UserId': '2000', 'ItemId': '2', 'Value': 0,
+            'Timestamp': '2022-02-24T00:00:00Z', 'Labels': {'device': 'web'}, 'Comment': '',
+        })
         user_feedback = await client.list_feedbacks('watch', '2000')
-        actual = [{k: fb[k] for k in single} for fb in user_feedback]
+        actual = [{k: fb[k] for k in expected[0]} for fb in user_feedback]
         self.assertEqual(sorted(expected, key=itemgetter('ItemId')), sorted(actual, key=itemgetter('ItemId')))
 
         r = await client.delete_feedback('2000', '1')
         self.assertEqual(r['RowAffected'], 1)
         user_feedback = await client.list_feedbacks('watch', '2000')
-        actual = [{k: fb[k] for k in single} for fb in user_feedback]
+        actual = [{k: fb[k] for k in expected[0]} for fb in user_feedback]
         self.assertEqual(sorted(expected[1:], key=itemgetter('ItemId')), sorted(actual, key=itemgetter('ItemId')))
 
     async def test_item_to_item(self):
