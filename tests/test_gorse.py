@@ -21,6 +21,14 @@ GORSE_ENDPOINT = 'http://127.0.0.1:8088'
 GORSE_API_KEY = 'zhenghaoz'
 
 
+def feedback_content(feedback):
+    result = feedback.copy()
+    result.pop('Updated', None)
+    if result.get('Labels') is None:
+        result.pop('Labels', None)
+    return result
+
+
 class TestGorseClient(unittest.TestCase):
 
     def test_users(self):
@@ -176,19 +184,19 @@ class TestGorseClient(unittest.TestCase):
             'watch', '2000', '2', '2022-02-24T00:00:00Z', labels={'device': 'web'})
         self.assertEqual(r['RowAffected'], 1)
 
-        expected = [{'Labels': None, **fb} for fb in feedbacks]
+        expected = feedbacks.copy()
         expected.append({
             'FeedbackType': 'watch', 'UserId': '2000', 'ItemId': '2', 'Value': 0,
             'Timestamp': '2022-02-24T00:00:00Z', 'Labels': {'device': 'web'}, 'Comment': '',
         })
         user_feedback = client.list_feedbacks('watch', '2000')
-        actual = [{k: fb[k] for k in expected[0]} for fb in user_feedback]
+        actual = [feedback_content(fb) for fb in user_feedback]
         self.assertEqual(sorted(expected, key=itemgetter('ItemId')), sorted(actual, key=itemgetter('ItemId')))
 
         r = client.delete_feedback('2000', '1')
         self.assertEqual(r['RowAffected'], 1)
         user_feedback = client.list_feedbacks('watch', '2000')
-        actual = [{k: fb[k] for k in expected[0]} for fb in user_feedback]
+        actual = [feedback_content(fb) for fb in user_feedback]
         self.assertEqual(sorted(expected[1:], key=itemgetter('ItemId')), sorted(actual, key=itemgetter('ItemId')))
 
     def test_item_to_item(self):
@@ -362,19 +370,19 @@ class TestAsyncGorseClient(unittest.IsolatedAsyncioTestCase):
             'watch', '2000', '2', '2022-02-24T00:00:00Z', labels={'device': 'web'})
         self.assertEqual(r['RowAffected'], 1)
 
-        expected = [{'Labels': None, **fb} for fb in feedbacks]
+        expected = feedbacks.copy()
         expected.append({
             'FeedbackType': 'watch', 'UserId': '2000', 'ItemId': '2', 'Value': 0,
             'Timestamp': '2022-02-24T00:00:00Z', 'Labels': {'device': 'web'}, 'Comment': '',
         })
         user_feedback = await client.list_feedbacks('watch', '2000')
-        actual = [{k: fb[k] for k in expected[0]} for fb in user_feedback]
+        actual = [feedback_content(fb) for fb in user_feedback]
         self.assertEqual(sorted(expected, key=itemgetter('ItemId')), sorted(actual, key=itemgetter('ItemId')))
 
         r = await client.delete_feedback('2000', '1')
         self.assertEqual(r['RowAffected'], 1)
         user_feedback = await client.list_feedbacks('watch', '2000')
-        actual = [{k: fb[k] for k in expected[0]} for fb in user_feedback]
+        actual = [feedback_content(fb) for fb in user_feedback]
         self.assertEqual(sorted(expected[1:], key=itemgetter('ItemId')), sorted(actual, key=itemgetter('ItemId')))
 
     async def test_item_to_item(self):
