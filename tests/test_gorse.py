@@ -153,6 +153,7 @@ class TestGorseClient(unittest.TestCase):
                 'UserId': '2000',
                 'ItemId': '1060',
                 'Value': 2.0,
+                'Labels': {'device': 'smartphone'},
                 'Timestamp': datetime.now(UTC).strftime('%Y-%m-%dT%H:%M:%SZ'),
                 'Comment': ''
             },
@@ -167,16 +168,45 @@ class TestGorseClient(unittest.TestCase):
         ]
         for fb in feedbacks:
             client.delete_feedback(fb['UserId'], fb['ItemId'])
+        client.delete_feedback('2000', '2')
         r = client.insert_feedbacks(feedbacks)
         self.assertEqual(r['RowAffected'], 3)
+        r = client.insert_feedback(
+            'watch', '2000', '2', '2022-02-24T00:00:00Z', labels={'device': 'web'})
+        self.assertEqual(r['RowAffected'], 1)
 
+        expected = feedbacks.copy()
+        expected.append({
+            'FeedbackType': 'watch', 'UserId': '2000', 'ItemId': '2', 'Value': 0,
+            'Timestamp': '2022-02-24T00:00:00Z', 'Labels': {'device': 'web'}, 'Comment': '',
+        })
         user_feedback = client.list_feedbacks('watch', '2000')
-        self.assertEqual(len(feedbacks), len(user_feedback))
+        self.assertEqual(len(expected), len(user_feedback))
+        user_feedback.sort(key=lambda fb: fb['ItemId'])
+        for i, fb in enumerate(sorted(expected, key=lambda fb: fb['ItemId'])):
+            actual = user_feedback[i]
+            self.assertEqual(fb['ItemId'], actual['ItemId'])
+            self.assertEqual(fb['FeedbackType'], actual['FeedbackType'])
+            self.assertEqual(fb['UserId'], actual['UserId'])
+            self.assertEqual(fb['Value'], actual['Value'])
+            self.assertEqual(fb['Timestamp'], actual['Timestamp'])
+            self.assertEqual(fb['Comment'], actual['Comment'])
+            self.assertEqual(fb.get('Labels'), actual.get('Labels'))
 
         r = client.delete_feedback('2000', '1')
         self.assertEqual(r['RowAffected'], 1)
         user_feedback = client.list_feedbacks('watch', '2000')
-        self.assertEqual(2, len(user_feedback))
+        self.assertEqual(len(expected[1:]), len(user_feedback))
+        user_feedback.sort(key=lambda fb: fb['ItemId'])
+        for i, fb in enumerate(sorted(expected[1:], key=lambda fb: fb['ItemId'])):
+            actual = user_feedback[i]
+            self.assertEqual(fb['ItemId'], actual['ItemId'])
+            self.assertEqual(fb['FeedbackType'], actual['FeedbackType'])
+            self.assertEqual(fb['UserId'], actual['UserId'])
+            self.assertEqual(fb['Value'], actual['Value'])
+            self.assertEqual(fb['Timestamp'], actual['Timestamp'])
+            self.assertEqual(fb['Comment'], actual['Comment'])
+            self.assertEqual(fb.get('Labels'), actual.get('Labels'))
 
     def test_item_to_item(self):
         client = Gorse(GORSE_ENDPOINT, GORSE_API_KEY)
@@ -327,6 +357,7 @@ class TestAsyncGorseClient(unittest.IsolatedAsyncioTestCase):
                 'UserId': '2000',
                 'ItemId': '1060',
                 'Value': 2.0,
+                'Labels': {'device': 'smartphone'},
                 'Timestamp': datetime.now(UTC).strftime('%Y-%m-%dT%H:%M:%SZ'),
                 'Comment': ''
             },
@@ -341,14 +372,45 @@ class TestAsyncGorseClient(unittest.IsolatedAsyncioTestCase):
         ]
         for fb in feedbacks:
             await client.delete_feedback(fb['UserId'], fb['ItemId'])
+        await client.delete_feedback('2000', '2')
         r = await client.insert_feedbacks(feedbacks)
         self.assertEqual(r['RowAffected'], 3)
+        r = await client.insert_feedback(
+            'watch', '2000', '2', '2022-02-24T00:00:00Z', labels={'device': 'web'})
+        self.assertEqual(r['RowAffected'], 1)
+
+        expected = feedbacks.copy()
+        expected.append({
+            'FeedbackType': 'watch', 'UserId': '2000', 'ItemId': '2', 'Value': 0,
+            'Timestamp': '2022-02-24T00:00:00Z', 'Labels': {'device': 'web'}, 'Comment': '',
+        })
         user_feedback = await client.list_feedbacks('watch', '2000')
-        self.assertEqual(len(feedbacks), len(user_feedback))
+        self.assertEqual(len(expected), len(user_feedback))
+        user_feedback.sort(key=lambda fb: fb['ItemId'])
+        for i, fb in enumerate(sorted(expected, key=lambda fb: fb['ItemId'])):
+            actual = user_feedback[i]
+            self.assertEqual(fb['ItemId'], actual['ItemId'])
+            self.assertEqual(fb['FeedbackType'], actual['FeedbackType'])
+            self.assertEqual(fb['UserId'], actual['UserId'])
+            self.assertEqual(fb['Value'], actual['Value'])
+            self.assertEqual(fb['Timestamp'], actual['Timestamp'])
+            self.assertEqual(fb['Comment'], actual['Comment'])
+            self.assertEqual(fb.get('Labels'), actual.get('Labels'))
+
         r = await client.delete_feedback('2000', '1')
         self.assertEqual(r['RowAffected'], 1)
         user_feedback = await client.list_feedbacks('watch', '2000')
-        self.assertEqual(2, len(user_feedback))
+        self.assertEqual(len(expected[1:]), len(user_feedback))
+        user_feedback.sort(key=lambda fb: fb['ItemId'])
+        for i, fb in enumerate(sorted(expected[1:], key=lambda fb: fb['ItemId'])):
+            actual = user_feedback[i]
+            self.assertEqual(fb['ItemId'], actual['ItemId'])
+            self.assertEqual(fb['FeedbackType'], actual['FeedbackType'])
+            self.assertEqual(fb['UserId'], actual['UserId'])
+            self.assertEqual(fb['Value'], actual['Value'])
+            self.assertEqual(fb['Timestamp'], actual['Timestamp'])
+            self.assertEqual(fb['Comment'], actual['Comment'])
+            self.assertEqual(fb.get('Labels'), actual.get('Labels'))
 
     async def test_item_to_item(self):
         client = AsyncGorse(GORSE_ENDPOINT, GORSE_API_KEY)
