@@ -14,6 +14,7 @@
 from __future__ import annotations
 
 from typing import Any
+from urllib.parse import quote
 
 import aiohttp
 import requests
@@ -164,13 +165,14 @@ class Gorse:
             "GET", f"{self.entry_point}/api/items", params={'q': query, 'n': n})
         return response['Items']
 
-    def update_item(self, item_id: str, is_hidden: bool | None = None, categories: list[str] | None = None, labels: list[str] | None = None,
-                    timestamp: str | None = None,
-                    comment: str | None = None) -> dict:
+    def update_item(self, item_id: str, is_hidden: bool | None = None, categories: list[str] | None = None,
+                    labels: list[str] | dict[str, Any] | None = None, timestamp: str | None = None,
+                    comment: str | None = None, merge_labels: bool = False) -> dict:
         """
-        Update an item.
+        Update an item. Set merge_labels to merge object labels instead of replacing them.
         """
-        return self.__request("PATCH", f'{self.entry_point}/api/item/{item_id}', json={
+        return self.__request("PATCH", f'{self.entry_point}/api/item/{quote(item_id, safe="")}',
+                                    params={"mergeLabels": str(merge_labels).lower()}, json={
             "Categories": categories,
             "Comment": comment,
             "IsHidden": is_hidden,
@@ -212,6 +214,15 @@ class Gorse:
         response = self.__request(
             "GET", f"{self.entry_point}/api/users", params={'n': n, 'cursor': cursor})
         return response['Users'], response['Cursor']
+
+    def update_user(self, user_id: str, labels: list[str] | dict[str, Any] | None = None,
+                    comment: str | None = None, merge_labels: bool = False) -> dict:
+        """
+        Update a user. Set merge_labels to merge object labels instead of replacing them.
+        """
+        return self.__request(
+            "PATCH", f'{self.entry_point}/api/user/{quote(user_id, safe="")}',
+            params={"mergeLabels": str(merge_labels).lower()}, json={"Labels": labels, "Comment": comment})
 
     def delete_user(self, user_id: str) -> dict:
         """
@@ -355,13 +366,13 @@ class AsyncGorse:
         return response['Items']
 
     async def update_item(self, item_id: str, is_hidden: bool | None = None, categories: list[str] | None = None,
-                          labels: list[str] | None = None,
-                          timestamp: str | None = None,
-                          comment: str | None = None) -> dict:
+                          labels: list[str] | dict[str, Any] | None = None, timestamp: str | None = None,
+                          comment: str | None = None, merge_labels: bool = False) -> dict:
         """
-        Update an item.
+        Update an item. Set merge_labels to merge object labels instead of replacing them.
         """
-        return await self.__request("PATCH", f'{self.entry_point}/api/item/{item_id}', json={
+        return await self.__request("PATCH", f'{self.entry_point}/api/item/{quote(item_id, safe="")}',
+                                    params={"mergeLabels": str(merge_labels).lower()}, json={
             "Categories": categories,
             "Comment": comment,
             "IsHidden": is_hidden,
@@ -403,6 +414,15 @@ class AsyncGorse:
         response = await self.__request(
             "GET", f"{self.entry_point}/api/users", params={'n': n, 'cursor': cursor})
         return response['Users'], response['Cursor']
+
+    async def update_user(self, user_id: str, labels: list[str] | dict[str, Any] | None = None,
+                          comment: str | None = None, merge_labels: bool = False) -> dict:
+        """
+        Update a user. Set merge_labels to merge object labels instead of replacing them.
+        """
+        return await self.__request(
+            "PATCH", f'{self.entry_point}/api/user/{quote(user_id, safe="")}',
+            params={"mergeLabels": str(merge_labels).lower()}, json={"Labels": labels, "Comment": comment})
 
     async def delete_user(self, user_id: str) -> dict:
         """

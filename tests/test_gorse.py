@@ -73,6 +73,18 @@ class TestGorseClient(unittest.TestCase):
         resp = client.get_user('1000')
         self.assertEqual(user, resp)
 
+        labels = {'profile': {'keep': 'yes', 'obsolete': 'old'}}
+        r = client.update_user('1000', labels=labels)
+        self.assertEqual(r['RowAffected'], 1)
+        self.assertEqual((client.get_user('1000'))['Labels'], labels)
+
+        r = client.update_user('1000', labels={'profile': {'obsolete': None, 'new': 'value'}}, merge_labels=True)
+        self.assertEqual(r['RowAffected'], 1)
+        self.assertEqual((client.get_user('1000'))['Labels'], {'profile': {'keep': 'yes', 'new': 'value'}})
+
+        client.update_user('1000', labels=['legacy'], merge_labels=False)
+        self.assertEqual((client.get_user('1000'))['Labels'], ['legacy'])
+
         r = client.delete_user('1000')
         self.assertEqual(r['RowAffected'], 1)
         try:
@@ -119,6 +131,18 @@ class TestGorseClient(unittest.TestCase):
         self.assertEqual(r['RowAffected'], 1)
         resp = client.get_item('2000')
         self.assertEqual('小黄人 (2015)', resp['Comment'])
+
+        labels = {'profile': {'keep': 'yes', 'obsolete': 'old'}}
+        r = client.update_item('2000', labels=labels)
+        self.assertEqual(r['RowAffected'], 1)
+        self.assertEqual((client.get_item('2000'))['Labels'], labels)
+
+        r = client.update_item('2000', labels={'profile': {'obsolete': None, 'new': 'value'}}, merge_labels=True)
+        self.assertEqual(r['RowAffected'], 1)
+        self.assertEqual((client.get_item('2000'))['Labels'], {'profile': {'keep': 'yes', 'new': 'value'}})
+
+        client.update_item('2000', labels=['legacy'], merge_labels=False)
+        self.assertEqual((client.get_item('2000'))['Labels'], ['legacy'])
 
         r = client.delete_item('2000')
         self.assertEqual(r['RowAffected'], 1)
@@ -285,6 +309,18 @@ class TestAsyncGorseClient(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(r['RowAffected'], 1)
         resp = await client.get_user('1000')
         self.assertEqual(user, resp)
+        labels = {'profile': {'keep': 'yes', 'obsolete': 'old'}}
+        r = await client.update_user('1000', labels=labels)
+        self.assertEqual(r['RowAffected'], 1)
+        self.assertEqual((await client.get_user('1000'))['Labels'], labels)
+
+        r = await client.update_user('1000', labels={'profile': {'obsolete': None, 'new': 'value'}}, merge_labels=True)
+        self.assertEqual(r['RowAffected'], 1)
+        self.assertEqual((await client.get_user('1000'))['Labels'], {'profile': {'keep': 'yes', 'new': 'value'}})
+
+        await client.update_user('1000', labels=['legacy'], merge_labels=False)
+        self.assertEqual((await client.get_user('1000'))['Labels'], ['legacy'])
+
         r = await client.delete_user('1000')
         self.assertEqual(r['RowAffected'], 1)
         try:
@@ -325,6 +361,18 @@ class TestAsyncGorseClient(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(r['RowAffected'], 1)
         resp = await client.get_item('2000')
         self.assertEqual('小黄人 (2015)', resp['Comment'])
+        labels = {'profile': {'keep': 'yes', 'obsolete': 'old'}}
+        r = await client.update_item('2000', labels=labels)
+        self.assertEqual(r['RowAffected'], 1)
+        self.assertEqual((await client.get_item('2000'))['Labels'], labels)
+
+        r = await client.update_item('2000', labels={'profile': {'obsolete': None, 'new': 'value'}}, merge_labels=True)
+        self.assertEqual(r['RowAffected'], 1)
+        self.assertEqual((await client.get_item('2000'))['Labels'], {'profile': {'keep': 'yes', 'new': 'value'}})
+
+        await client.update_item('2000', labels=['legacy'], merge_labels=False)
+        self.assertEqual((await client.get_item('2000'))['Labels'], ['legacy'])
+
         r = await client.delete_item('2000')
         self.assertEqual(r['RowAffected'], 1)
         try:
