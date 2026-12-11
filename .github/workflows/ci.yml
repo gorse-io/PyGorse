@@ -24,7 +24,7 @@ jobs:
     steps:
     - uses: actions/checkout@v2
     - name: Setup test
-      run: curl -sL https://github.com/gorse-io/gorse/raw/refs/heads/master/client/setup-test.sh | bash -s -- 0.6.0-alpha.2
+      run: curl -sL https://github.com/gorse-io/gorse/raw/refs/heads/master/client/setup-test.sh | bash -s -- nightly
     - name: Set up Python
       uses: actions/setup-python@v2
       with:
