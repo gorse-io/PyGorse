@@ -187,6 +187,7 @@ class TestGorseClient(unittest.TestCase):
                 'ItemId': '11',
                 'Value': 3.0,
                 'Timestamp': datetime.now(UTC).strftime('%Y-%m-%dT%H:%M:%SZ'),
+                'Labels': ['source:test', 'device:web'],
                 'Comment': ''
             }
         ]
@@ -415,6 +416,7 @@ class TestAsyncGorseClient(unittest.IsolatedAsyncioTestCase):
                 'ItemId': '11',
                 'Value': 3.0,
                 'Timestamp': datetime.now(UTC).strftime('%Y-%m-%dT%H:%M:%SZ'),
+                'Labels': ['source:test', 'device:web'],
                 'Comment': ''
             }
         ]
