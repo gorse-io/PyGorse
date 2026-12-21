@@ -11,7 +11,10 @@
 # WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
 # See the License for the specific language governing permissions and
 # limitations under the License.
-from typing import List, Tuple, Dict, Any
+from __future__ import annotations
+
+from typing import Any
+from urllib.parse import quote
 
 import aiohttp
 import requests
@@ -36,7 +39,7 @@ class Score:
         self.score = score
 
     @classmethod
-    def from_dict(cls, data: dict) -> 'Score':
+    def from_dict(cls, data: dict) -> Score:
         return cls(id=data['Id'], score=data['Score'])
 
     def to_dict(self) -> dict:
@@ -54,24 +57,21 @@ class Gorse:
         self.timeout = timeout
 
     def insert_feedback(
-            self, feedback_type: str, user_id: str, item_id: str, timestamp: str, value: float = 0
+            self, feedback_type: str, user_id: str, item_id: str, timestamp: str, value: float = 0, labels: Any = None
     ) -> dict:
         """
         Insert a feedback.
         """
-        return self.__request(
-            "POST",
-            f"{self.entry_point}/api/feedback",
-            json=[
-                {
-                    "FeedbackType": feedback_type,
-                    "UserId": user_id,
-                    "ItemId": item_id,
-                    "Timestamp": timestamp,
-                    "Value": value,
-                }
-            ],
-        )
+        feedback = {
+            "FeedbackType": feedback_type,
+            "UserId": user_id,
+            "ItemId": item_id,
+            "Timestamp": timestamp,
+            "Value": value,
+        }
+        if labels is not None:
+            feedback["Labels"] = labels
+        return self.insert_feedbacks([feedback])
 
     def list_feedbacks(self, feedback_type: str, user_id: str):
         """
@@ -79,18 +79,20 @@ class Gorse:
         """
         return self.__request("GET", f"{self.entry_point}/api/user/{user_id}/feedback/{feedback_type}")
 
-    def get_recommend(self, user_id: str, category: str = "", n: int = 10, offset: int = 0,
-                                   write_back_type: str = None, write_back_delay: str = None) -> List[Score]:
+    def get_recommend(self, user_id: str, category: str | list[str] = "", n: int = 10, offset: int = 0,
+                                   write_back_type: str | None = None, write_back_delay: str | None = None) -> list[Score]:
         """
         Get recommendation with scores.
         Uses X-API-Version: 2 header to return scores.
         """
-        payload = {"n": n, "offset": offset}
+        payload: dict[str, Any] = {"n": n, "offset": offset}
+        if category:
+            payload["category"] = category
         if write_back_type:
             payload["write-back-type"] = write_back_type
         if write_back_delay:
             payload["write-back-delay"] = write_back_delay
-        result = self.__request("GET", f"{self.entry_point}/api/recommend/{user_id}/{category}", params=payload,
+        result = self.__request("GET", f"{self.entry_point}/api/recommend/{user_id}", params=payload,
                                 headers={"X-API-Version": "2"})
         return [Score.from_dict(item) for item in result]
 
@@ -100,7 +102,7 @@ class Gorse:
         """
         return self.__request("POST", f"{self.entry_point}/api/session/recommend?n={n}", json=feedbacks)
 
-    def get_neighbors(self, item_id: str, n: int = 10, offset: int = 0) -> List[str]:
+    def get_neighbors(self, item_id: str, n: int = 10, offset: int = 0) -> list[str]:
         """
         Get item neighbors.
         """
@@ -112,7 +114,7 @@ class Gorse:
         """
         return self.__request("POST", f"{self.entry_point}/api/feedback", json=feedbacks)
 
-    def get_feedbacks(self, n: int, cursor: str = '') -> Tuple[List[dict], str]:
+    def get_feedbacks(self, n: int, cursor: str = '') -> tuple[list[dict], str]:
         """
         Get feedbacks.
         :param n: number of returned feedbacks
@@ -141,7 +143,7 @@ class Gorse:
         """
         return self.__request("GET", f"{self.entry_point}/api/item/{item_id}")
 
-    def get_items(self, n: int, cursor: str = '') -> Tuple[List[dict], str]:
+    def get_items(self, n: int, cursor: str = '') -> tuple[list[dict], str]:
         """
         Get items.
         :param n: number of returned items
@@ -152,13 +154,25 @@ class Gorse:
             "GET", f"{self.entry_point}/api/items", params={'n': n, 'cursor': cursor})
         return response['Items'], response['Cursor']
 
-    def update_item(self, item_id: str, is_hidden: bool = None, categories: List[str] = None, labels: List[str] = None,
-                    timestamp: str = None,
-                    comment: str = None) -> dict:
+    def search_items(self, query: str, n: int = 10) -> list[dict]:
         """
-        Update an item.
+        Search items.
+        :param query: search query
+        :param n: number of returned items
+        :return: items
         """
-        return self.__request("PATCH", f'{self.entry_point}/api/item/{item_id}', json={
+        response = self.__request(
+            "GET", f"{self.entry_point}/api/items", params={'q': query, 'n': n})
+        return response['Items']
+
+    def update_item(self, item_id: str, is_hidden: bool | None = None, categories: list[str] | None = None,
+                    labels: list[str] | dict[str, Any] | None = None, timestamp: str | None = None,
+                    comment: str | None = None, merge_labels: bool = False) -> dict:
+        """
+        Update an item. Set merge_labels to merge object labels instead of replacing them.
+        """
+        return self.__request("PATCH", f'{self.entry_point}/api/item/{quote(item_id, safe="")}',
+                                    params={"mergeLabels": str(merge_labels).lower()}, json={
             "Categories": categories,
             "Comment": comment,
             "IsHidden": is_hidden,
@@ -178,7 +192,7 @@ class Gorse:
         """
         return self.__request("POST", f"{self.entry_point}/api/user", json=user)
 
-    def insert_users(self, users: List[dict]) -> dict:
+    def insert_users(self, users: list[dict]) -> dict:
         """
         Insert users.
         """
@@ -190,7 +204,7 @@ class Gorse:
         """
         return self.__request("GET", f"{self.entry_point}/api/user/{user_id}")
 
-    def get_users(self, n: int, cursor: str = '') -> Tuple[List[dict], str]:
+    def get_users(self, n: int, cursor: str = '') -> tuple[list[dict], str]:
         """
         Get users.
         :param n: number of returned users
@@ -201,13 +215,22 @@ class Gorse:
             "GET", f"{self.entry_point}/api/users", params={'n': n, 'cursor': cursor})
         return response['Users'], response['Cursor']
 
+    def update_user(self, user_id: str, labels: list[str] | dict[str, Any] | None = None,
+                    comment: str | None = None, merge_labels: bool = False) -> dict:
+        """
+        Update a user. Set merge_labels to merge object labels instead of replacing them.
+        """
+        return self.__request(
+            "PATCH", f'{self.entry_point}/api/user/{quote(user_id, safe="")}',
+            params={"mergeLabels": str(merge_labels).lower()}, json={"Labels": labels, "Comment": comment})
+
     def delete_user(self, user_id: str) -> dict:
         """
         Delete a user.
         """
         return self.__request("DELETE", f"{self.entry_point}/api/user/{user_id}")
 
-    def __request(self, method: str, url: str, params=None, json=None, headers: Dict[str, str] = None) -> dict:
+    def __request(self, method: str, url: str, params=None, json=None, headers: dict[str, str] | None = None) -> dict:
         request_headers = {"X-API-Key": self.api_key}
         if headers:
             request_headers.update(headers)
@@ -234,23 +257,20 @@ class AsyncGorse:
         self.timeout = timeout
 
     async def insert_feedback(
-            self, feedback_type: str, user_id: str, item_id: str, timestamp: str
+            self, feedback_type: str, user_id: str, item_id: str, timestamp: str, labels: Any = None
     ) -> dict:
         """
         Insert a feedback.
         """
-        return await self.__request(
-            "POST",
-            f"{self.entry_point}/api/feedback",
-            json=[
-                {
-                    "FeedbackType": feedback_type,
-                    "UserId": user_id,
-                    "ItemId": item_id,
-                    "Timestamp": timestamp,
-                }
-            ],
-        )
+        feedback = {
+            "FeedbackType": feedback_type,
+            "UserId": user_id,
+            "ItemId": item_id,
+            "Timestamp": timestamp,
+        }
+        if labels is not None:
+            feedback["Labels"] = labels
+        return await self.insert_feedbacks([feedback])
     
     async def delete_feedback(self, user_id: str, item_id: str) -> dict:
         """
@@ -265,18 +285,20 @@ class AsyncGorse:
         return await self.__request("GET", f"{self.entry_point}/api/user/{user_id}/feedback/{feedback_type}")
 
 
-    async def get_recommend(self, user_id: str, category: str = "", n: int = 10, offset: int = 0,
-                                         write_back_type: str = None, write_back_delay: str = None) -> List[Score]:
+    async def get_recommend(self, user_id: str, category: str | list[str] = "", n: int = 10, offset: int = 0,
+                                         write_back_type: str | None = None, write_back_delay: str | None = None) -> list[Score]:
         """
         Get recommendation with scores.
         Uses X-API-Version: 2 header to return scores.
         """
-        payload = {"n": n, "offset": offset}
+        payload: dict[str, Any] = {"n": n, "offset": offset}
+        if category:
+            payload["category"] = category
         if write_back_type:
             payload["write-back-type"] = write_back_type
         if write_back_delay:
             payload["write-back-delay"] = write_back_delay
-        result = await self.__request("GET", f"{self.entry_point}/api/recommend/{user_id}/{category}", params=payload,
+        result = await self.__request("GET", f"{self.entry_point}/api/recommend/{user_id}", params=payload,
                                       headers={"X-API-Version": "2"})
         return [Score.from_dict(item) for item in result]
 
@@ -286,7 +308,7 @@ class AsyncGorse:
         """
         return await self.__request("POST", f"{self.entry_point}/api/session/recommend?n={n}", json=feedbacks)
 
-    async def get_neighbors(self, item_id: str, n: int = 10, offset: int = 0) -> List[str]:
+    async def get_neighbors(self, item_id: str, n: int = 10, offset: int = 0) -> list[str]:
         """
         Get item neighbors.
         """
@@ -298,7 +320,7 @@ class AsyncGorse:
         """
         return await self.__request("POST", f"{self.entry_point}/api/feedback", json=feedbacks)
 
-    async def get_feedbacks(self, n: int, cursor: str = '') -> Tuple[List[dict], str]:
+    async def get_feedbacks(self, n: int, cursor: str = '') -> tuple[list[dict], str]:
         """
         Get feedbacks.
         :param n: number of returned feedbacks
@@ -321,7 +343,7 @@ class AsyncGorse:
         """
         return await self.__request("GET", f"{self.entry_point}/api/item/{item_id}")
 
-    async def get_items(self, n: int, cursor: str = '') -> Tuple[List[dict], str]:
+    async def get_items(self, n: int, cursor: str = '') -> tuple[list[dict], str]:
         """
         Get items.
         :param n: number of returned items
@@ -332,14 +354,25 @@ class AsyncGorse:
             "GET", f"{self.entry_point}/api/items", params={'n': n, 'cursor': cursor})
         return response['Items'], response['Cursor']
 
-    async def update_item(self, item_id: str, is_hidden: bool = None, categories: List[str] = None,
-                          labels: List[str] = None,
-                          timestamp: str = None,
-                          comment: str = None) -> dict:
+    async def search_items(self, query: str, n: int = 10) -> list[dict]:
         """
-        Update an item.
+        Search items.
+        :param query: search query
+        :param n: number of returned items
+        :return: items
         """
-        return await self.__request("PATCH", f'{self.entry_point}/api/item/{item_id}', json={
+        response = await self.__request(
+            "GET", f"{self.entry_point}/api/items", params={'q': query, 'n': n})
+        return response['Items']
+
+    async def update_item(self, item_id: str, is_hidden: bool | None = None, categories: list[str] | None = None,
+                          labels: list[str] | dict[str, Any] | None = None, timestamp: str | None = None,
+                          comment: str | None = None, merge_labels: bool = False) -> dict:
+        """
+        Update an item. Set merge_labels to merge object labels instead of replacing them.
+        """
+        return await self.__request("PATCH", f'{self.entry_point}/api/item/{quote(item_id, safe="")}',
+                                    params={"mergeLabels": str(merge_labels).lower()}, json={
             "Categories": categories,
             "Comment": comment,
             "IsHidden": is_hidden,
@@ -359,7 +392,7 @@ class AsyncGorse:
         """
         return await self.__request("POST", f"{self.entry_point}/api/user", json=user)
 
-    async def insert_users(self, users: List[dict]) -> dict:
+    async def insert_users(self, users: list[dict]) -> dict:
         """
         Insert users.
         """
@@ -371,7 +404,7 @@ class AsyncGorse:
         """
         return await self.__request("GET", f"{self.entry_point}/api/user/{user_id}")
 
-    async def get_users(self, n: int, cursor: str = '') -> Tuple[List[dict], str]:
+    async def get_users(self, n: int, cursor: str = '') -> tuple[list[dict], str]:
         """
         Get users.
         :param n: number of returned users
@@ -382,19 +415,28 @@ class AsyncGorse:
             "GET", f"{self.entry_point}/api/users", params={'n': n, 'cursor': cursor})
         return response['Users'], response['Cursor']
 
+    async def update_user(self, user_id: str, labels: list[str] | dict[str, Any] | None = None,
+                          comment: str | None = None, merge_labels: bool = False) -> dict:
+        """
+        Update a user. Set merge_labels to merge object labels instead of replacing them.
+        """
+        return await self.__request(
+            "PATCH", f'{self.entry_point}/api/user/{quote(user_id, safe="")}',
+            params={"mergeLabels": str(merge_labels).lower()}, json={"Labels": labels, "Comment": comment})
+
     async def delete_user(self, user_id: str) -> dict:
         """
         Delete a user.
         """
         return await self.__request("DELETE", f"{self.entry_point}/api/user/{user_id}")
 
-    async def __request(self, method: str, url: str, params=None, json=None, headers: Dict[str, str] = None) -> dict:
+    async def __request(self, method: str, url: str, params=None, json=None, headers: dict[str, str] | None = None) -> dict:
         request_headers = {"X-API-Key": self.api_key}
         if headers:
             request_headers.update(headers)
-        async with aiohttp.ClientSession() as session:
-            async with session.request(method, url, params=params, json=json,
-                                       headers=request_headers) as response:
-                if response.status == 200:
-                    return await response.json()
-                raise GorseException(response.status, await response.text())
+        async with aiohttp.ClientSession() as session, session.request(
+            method, url, params=params, json=json, headers=request_headers
+        ) as response:
+            if response.status == 200:
+                return await response.json()
+            raise GorseException(response.status, await response.text())

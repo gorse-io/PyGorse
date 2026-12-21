@@ -9,6 +9,12 @@ on:
       - main
 
 jobs:
+  lint:
+    runs-on: ubuntu-latest
+    steps:
+    - uses: actions/checkout@v6
+    - uses: astral-sh/ruff-action@v4.1.0
+
   test:
     runs-on: ubuntu-latest
     name: test (Python ${{ matrix.python-version }})
@@ -18,7 +24,7 @@ jobs:
     steps:
     - uses: actions/checkout@v2
     - name: Setup test
-      run: curl -sL https://github.com/gorse-io/gorse/raw/refs/heads/master/client/setup-test.sh | bash
+      run: curl -sL https://github.com/gorse-io/gorse/raw/refs/heads/master/client/setup-test.sh | bash -s -- nightly
     - name: Set up Python
       uses: actions/setup-python@v2
       with:
