@@ -92,6 +92,7 @@ class TestGorseClient(unittest.TestCase):
             self.fail()
         except GorseException as e:
             self.assertEqual(e.status_code, 404)
+            self.assertTrue(e.request_id)
 
     def test_items(self):
         client = Gorse(GORSE_ENDPOINT, GORSE_API_KEY)
@@ -151,6 +152,7 @@ class TestGorseClient(unittest.TestCase):
             self.fail()
         except GorseException as e:
             self.assertEqual(e.status_code, 404)
+            self.assertTrue(e.request_id)
 
     def test_search_items(self):
         client = Gorse(GORSE_ENDPOINT, GORSE_API_KEY)
@@ -329,6 +331,7 @@ class TestAsyncGorseClient(unittest.IsolatedAsyncioTestCase):
             self.fail()
         except GorseException as e:
             self.assertEqual(e.status_code, 404)
+            self.assertTrue(e.request_id)
 
     async def test_items(self):
         client = AsyncGorse(GORSE_ENDPOINT, GORSE_API_KEY)
@@ -381,6 +384,7 @@ class TestAsyncGorseClient(unittest.IsolatedAsyncioTestCase):
             self.fail()
         except GorseException as e:
             self.assertEqual(e.status_code, 404)
+            self.assertTrue(e.request_id)
 
     async def test_search_items(self):
         client = AsyncGorse(GORSE_ENDPOINT, GORSE_API_KEY)

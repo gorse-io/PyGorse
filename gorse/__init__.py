@@ -25,8 +25,9 @@ class GorseException(Exception):
     Gorse exception.
     """
 
-    def __init__(self, status_code: int, message: str):
+    def __init__(self, status_code: int, message: str, *, request_id: str):
         self.status_code = status_code
+        self.request_id = request_id
         self.message = message
 
 
@@ -243,7 +244,9 @@ class Gorse:
         )
         if response.status_code == 200:
             return response.json()
-        raise GorseException(response.status_code, response.text)
+        raise GorseException(
+            response.status_code, response.text, request_id=response.headers.get("X-Request-ID", "")
+        )
 
 
 class AsyncGorse:
@@ -439,4 +442,6 @@ class AsyncGorse:
         ) as response:
             if response.status == 200:
                 return await response.json()
-            raise GorseException(response.status, await response.text())
+            raise GorseException(
+                response.status, await response.text(), request_id=response.headers.get("X-Request-ID", "")
+            )
