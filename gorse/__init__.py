@@ -25,7 +25,7 @@ class GorseException(Exception):
     Gorse exception.
     """
 
-    def __init__(self, status_code: int, message: str, *, request_id: str = ""):
+    def __init__(self, status_code: int, message: str, *, request_id: str):
         self.status_code = status_code
         self.request_id = request_id
         self.message = message
